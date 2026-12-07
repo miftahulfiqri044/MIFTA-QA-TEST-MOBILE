@@ -58,6 +58,9 @@ APK sudah ada di `apps/Android.SauceLabs.Mobile.Sample.app.2.7.1.apk` (package `
 | `@wdio/allure-reporter`, `allure-commandline`        | Hasil mentah Allure dan CLI pembuat laporan                 |
 | `expect-webdriverio`                                 | Matcher `expect(...)`                                       |
 | `@wdio/globals`, `@types/node`                       | Global dan tipe TypeScript                                  |
+| `typescript`                                         | Cek tipe (`npm run typecheck`)                              |
+| `eslint`, `typescript-eslint`, `prettier`            | Lint dan format kode (`npm run lint`, `npm run format`)     |
+| `appium`                                             | Server Appium (versi dikunci di `package.json`)             |
 
 ### 1.3 Isi file `.env`
 
@@ -92,19 +95,23 @@ Akun yang dipakai adalah akun demo publik Sauce Labs. Jangan menulis kredensial 
 
 **Script di `package.json`**
 
-| Script                    | Kegunaan                                                    |
-| ------------------------- | ----------------------------------------------------------- |
-| `npm test`                | Jalankan semua skenario                                     |
-| `npm run test:auth`       | Fitur login (TC-001 sampai TC-003)                          |
-| `npm run test:inventory`  | Daftar produk dan detail produk (TC-004, TC-006)            |
-| `npm run test:navigation` | Side menu (TC-005)                                          |
-| `npm run test:cart`       | Keranjang (TC-007)                                          |
-| `npm run test:checkout`   | Checkout (TC-008, TC-009)                                   |
-| `npm run inspector`       | Jalankan Appium Inspector untuk mencari locator (lihat 2.4) |
-| `npm run report:generate` | `allure-results/` menjadi `allure-report/`                  |
-| `npm run report:open`     | Buka laporan di browser                                     |
-| `npm run report`          | Generate lalu buka                                          |
-| `npm run clean`           | Hapus `allure-results` dan `allure-report`                  |
+| Script                    | Kegunaan                                                     |
+| ------------------------- | ------------------------------------------------------------ |
+| `npm test`                | Jalankan semua skenario                                      |
+| `npm run test:smoke`      | Hanya skenario bertag `@smoke` (TC-001, 007, 010, 011, 015)  |
+| `npm run test:auth`       | Fitur login (TC-001 sampai TC-003, TC-013, TC-014)           |
+| `npm run test:inventory`  | Daftar produk dan detail produk (TC-004, 006, 011, 012, 018) |
+| `npm run test:navigation` | Side menu (TC-005, TC-015)                                   |
+| `npm run test:cart`       | Keranjang (TC-007)                                           |
+| `npm run test:checkout`   | Checkout (TC-008, 009, 010, 016, 017)                        |
+| `npm run typecheck`       | Cek tipe TypeScript                                          |
+| `npm run lint`            | ESLint                                                       |
+| `npm run format:check`    | Cek format Prettier (`npm run format` untuk memperbaiki)     |
+| `npm run inspector`       | Jalankan Appium Inspector untuk mencari locator (lihat 2.4)  |
+| `npm run report:generate` | `allure-results/` menjadi `allure-report/`                   |
+| `npm run report:open`     | Buka laporan di browser                                      |
+| `npm run report`          | Generate lalu buka                                           |
+| `npm run clean`           | Hapus `allure-results` dan `allure-report`                   |
 
 ---
 
@@ -131,10 +138,12 @@ MIFTA-QA-TEST-MOBILE/
 │   ├── auth/login/
 │   ├── cart/cart/
 │   ├── checkout/checkout-information/
+│   ├── checkout/checkout-overview/
 │   ├── inventory/product-detail/
 │   ├── inventory/product-list/
 │   └── navigation/side-menu/
 ├── step-definitions/          kode step, struktur mengikuti features/
+│   └── common/                step lintas fitur (login prasyarat, buka keranjang, badge)
 ├── pages/                     Page Object (locator + aksi)
 │   ├── auth/login/LoginPage.ts
 │   ├── cart/cart/CartPage.ts
@@ -145,14 +154,17 @@ MIFTA-QA-TEST-MOBILE/
 │   ├── inventory/product-list/ProductListPage.ts
 │   └── components/            komponen UI bersama
 │       ├── HeaderComponent.ts
+│       ├── ProductComponent.ts   nama produk (sama di daftar, detail, keranjang)
 │       └── SideMenuComponent.ts
 ├── support/akun.ts            pemetaan nama akun ke variabel .env
+├── support/selector.ts        escape teks untuk UiSelector dan XPath
 ├── data/                      data pendukung
 ├── docs/penamaan.md           standar penamaan
 ├── allure-results/            DIBUAT OTOMATIS: hasil mentah Allure
 ├── allure-report/             DIBUAT OTOMATIS: laporan Allure
 ├── wdio.conf.ts               konfigurasi WebdriverIO + Appium
 ├── tsconfig.json
+├── eslint.config.mjs, .prettierrc.json   lint dan format
 ├── package.json
 ├── .env.example               contoh environment
 └── .env                       environment lokal (tidak di git)
@@ -163,7 +175,7 @@ MIFTA-QA-TEST-MOBILE/
 | `features/`                         | Skenario yang bisa dibaca QA, PM, dan developer tanpa perlu coding  | Ya         |
 | `step-definitions/`                 | Kode yang dijalankan saat sebuah kalimat skenario ditemukan         | Ya         |
 | `pages/`                            | Satu class per halaman. Perubahan tampilan cukup diperbaiki di sini | Ya         |
-| `support/`                          | File pendukung (`akun.ts`)                                          | Ya         |
+| `support/`                          | File pendukung (`akun.ts`, `selector.ts`)                           | Ya         |
 | `allure-results/`, `allure-report/` | Hasil run dan laporan                                               | Tidak      |
 
 ### 2.3 Standar penulisan tiap lapisan
@@ -189,21 +201,30 @@ Scenario: Login gagal menggunakan akun yang terkunci
 
 Daftar skenario saat ini:
 
-| Tag       | Jenis    | Feature                         | Skenario                                                                      |
-| --------- | -------- | ------------------------------- | ----------------------------------------------------------------------------- |
-| `@TC-001` | positive | `auth/login`                    | Login berhasil menggunakan kredensial valid                                   |
-| `@TC-002` | negative | `auth/login`                    | Login gagal menggunakan akun yang terkunci                                    |
-| `@TC-003` | negative | `auth/login`                    | Login gagal menggunakan password yang salah                                   |
-| `@TC-004` | positive | `inventory/product-detail`      | Membuka halaman detail produk dari halaman katalog                            |
-| `@TC-005` | positive | `navigation/side-menu`          | Membuka halaman eksternal melalui side menu                                   |
-| `@TC-006` | positive | `inventory/product-list`        | Mengurutkan produk dari harga terendah dan menambahkannya ke keranjang        |
-| `@TC-007` | positive | `cart/cart`                     | Menghapus produk dari keranjang menggunakan tombol Remove                     |
-| `@TC-008` | negative | `checkout/checkout-information` | Melanjutkan checkout dengan formulir data pembeli kosong                      |
-| `@TC-009` | positive | `checkout/checkout-information` | Melanjutkan checkout dengan formulir terisi, sampai halaman checkout complete |
+| Tag       | Jenis    | Feature                         | Skenario                                                             |
+| --------- | -------- | ------------------------------- | -------------------------------------------------------------------- |
+| `@TC-001` | positive | `auth/login`                    | Login berhasil menggunakan kredensial valid                          |
+| `@TC-002` | negative | `auth/login`                    | Login gagal menggunakan akun yang terkunci                           |
+| `@TC-003` | negative | `auth/login`                    | Login gagal menggunakan password yang salah                          |
+| `@TC-004` | positive | `inventory/product-detail`      | Membuka halaman detail produk dari halaman katalog                   |
+| `@TC-005` | positive | `navigation/side-menu`          | Membuka halaman eksternal melalui side menu                          |
+| `@TC-006` | positive | `inventory/product-list`        | Mengurutkan produk dari harga terendah                               |
+| `@TC-007` | positive | `cart/cart`                     | Menghapus produk dari keranjang menggunakan tombol Remove            |
+| `@TC-008` | negative | `checkout/checkout-information` | Melanjutkan checkout dengan formulir data pembeli kosong             |
+| `@TC-009` | positive | `checkout/checkout-information` | Melanjutkan checkout dengan formulir terisi, sampai halaman overview |
+| `@TC-010` | positive | `checkout/checkout-overview`    | Menyelesaikan pesanan dari halaman overview checkout                 |
+| `@TC-011` | positive | `inventory/product-list`        | Menambahkan produk ke keranjang dari daftar produk                   |
+| `@TC-012` | positive | `inventory/product-detail`      | Kembali ke daftar produk dari halaman detail                         |
+| `@TC-013` | negative | `auth/login`                    | Login gagal ketika username dikosongkan                              |
+| `@TC-014` | negative | `auth/login`                    | Login gagal ketika password dikosongkan                              |
+| `@TC-015` | positive | `navigation/side-menu`          | Logout melalui side menu                                             |
+| `@TC-016` | negative | `checkout/checkout-information` | Melanjutkan checkout tanpa mengisi last name                         |
+| `@TC-017` | negative | `checkout/checkout-information` | Melanjutkan checkout tanpa mengisi postal code                       |
+| `@TC-018` | positive | `inventory/product-list`        | Mengurutkan produk dari harga tertinggi                              |
 
-Nomor dan judul TC-001 sampai TC-009 **sama dengan versi web**. Perbedaannya hanya pada data dan hal khas mobile: produk yang dipakai di TC-007 sampai TC-009 adalah "Sauce Labs Backpack" (produk pertama di daftar, tanpa scroll), dan TC-005 memastikan menu About membuka browser Chrome (aplikasi mobile membuka `https://saucelabs.com/` di luar app, bukan di tab yang sama).
+Nomor dan judul TC-001 sampai TC-009 **sama dengan versi web** (TC-006 dan TC-009 kini dipecah, sehingga sebagian langkahnya pindah ke TC-010 dan TC-011); TC-010 sampai TC-018 khusus versi mobile. Perbedaannya pada data dan hal khas mobile: produk yang dipakai di TC-007 sampai TC-011 adalah "Sauce Labs Backpack" (produk pertama di daftar, tanpa scroll), dan TC-005 memastikan menu About membuka browser Chrome (aplikasi mobile membuka `https://saucelabs.com/` di luar app, bukan di tab yang sama).
 
-Skenario di luar login memulai dengan prasyarat `pengguna sudah login dengan akun "valid"` (didefinisikan di `login.steps.ts`). Satu kalimat step cukup didefinisikan **sekali**.
+Skenario di luar login memulai dengan prasyarat `pengguna sudah login dengan akun "valid"` (didefinisikan di `step-definitions/common/common.steps.ts`, bersama step lintas fitur lain). Satu skenario menguji satu perilaku; hindari menggabungkan beberapa alur dalam satu skenario. Satu kalimat step cukup didefinisikan **sekali**.
 
 #### b. `pages/*.ts` (Page Object)
 

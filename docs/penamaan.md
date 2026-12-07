@@ -35,8 +35,12 @@ pages/<modul>/<menu>/<Nama>Page.ts
 - Folder huruf kecil, kata dipisah tanda hubung. Tanpa spasi dan karakter khusus.
 - Nama folder, file, class, dan locator memakai **bahasa Inggris**. Isi skenario Gherkin memakai **bahasa Indonesia**.
 - `support/` untuk file pendukung, `data/` untuk data tes, `docs/` untuk dokumentasi.
+- `pages/components/` untuk komponen UI yang dipakai banyak halaman. Nama file berakhiran `Component` (`HeaderComponent.ts`), bukan `Page`.
+- `step-definitions/common/` untuk step yang dipakai lintas fitur (mis. prasyarat login). Step milik satu halaman tetap di folder halamannya.
 
 Satu file = satu hal. Jangan menaruh dua Page Object dalam satu file.
+
+Teks dinamis (nama produk, opsi menu) **wajib** disisipkan ke selector lewat `uiString()` / `xpathString()` dari `support/selector.ts`, bukan `${...}` mentah, supaya tanda kutip tidak merusak selector.
 
 ---
 
@@ -127,7 +131,9 @@ Setiap skenario wajib punya `@TC-xxx` (tiga digit, urut) dan satu tag jenis `@po
 Scenario: Login berhasil menggunakan kredensial valid
 ```
 
-Tag tambahan yang boleh dipakai: `@smoke`, `@regression`, `@wip`. Filter saat run: `TAGS=@TC-001 npm test`.
+Tag tambahan yang boleh dipakai: `@smoke`, `@regression`, `@wip`. Filter saat run: `TAGS=@TC-001 npm test`. `@smoke` menandai skenario inti yang cepat dan stabil; jalankan dengan `npm run test:smoke`.
+
+Satu skenario menguji **satu perilaku**. Alur panjang dipecah dan prasyaratnya disiapkan lewat `Given`.
 
 ---
 
@@ -151,4 +157,5 @@ Tag tambahan yang boleh dipakai: `@smoke`, `@regression`, `@wip`. Filter saat ru
 - [ ] Setiap skenario punya `@TC-xxx` dan `@positive` atau `@negative`.
 - [ ] Keyword Gherkin bahasa Inggris, tanpa `# language: id`.
 - [ ] Tidak ada username atau password asli di file `.feature`.
+- [ ] `npm run typecheck`, `npm run lint`, dan `npm run format:check` bersih.
 - [ ] `npm test` lulus di emulator.
