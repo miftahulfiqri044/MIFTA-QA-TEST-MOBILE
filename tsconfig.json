@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "ESNext",
+    "target": "es2024",
+    "lib": ["es2024", "dom"],
+    "types": ["node", "@wdio/globals/types", "expect-webdriverio", "@wdio/cucumber-framework", "@wdio/appium-service"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["features", "step-definitions", "pages", "support", "wdio.conf.ts"]
+}

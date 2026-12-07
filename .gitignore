@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+
+# WebdriverIO
+/.wdio/
+/test-results/
+
+# Allure
+/allure-results/
+/allure-report/
+
+# Log
+*.log
